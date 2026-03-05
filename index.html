@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>結婚式二次会クイズ</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    background: #1a0a2e;
+    color: #fff;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 背景装飾 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(212,175,55,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(212,175,55,0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  /* タイトル画面 */
+  #title-screen {
+    text-align: center;
+    animation: fadeIn 1s ease;
+  }
+
+  .title-deco {
+    font-size: 2rem;
+    color: #d4af37;
+    letter-spacing: 0.5em;
+    margin-bottom: 1rem;
+    opacity: 0.8;
+  }
+
+  .title-main {
+    font-size: 4.5rem;
+    color: #fff;
+    text-shadow: 0 0 40px rgba(212,175,55,0.6);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.2em;
+  }
+
+  .title-sub {
+    font-size: 1.4rem;
+    color: #d4af37;
+    letter-spacing: 0.4em;
+    margin-bottom: 3rem;
+  }
+
+  .couple-names {
+    font-size: 2.2rem;
+    color: #fff;
+    margin-bottom: 3rem;
+    letter-spacing: 0.3em;
+  }
+
+  .couple-names span {
+    color: #d4af37;
+  }
+
+  /* クイズ画面 */
+  #quiz-screen {
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 2rem 4rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2rem;
+  }
+
+  .question-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .question-num {
+    background: linear-gradient(135deg, #d4af37, #f5e17a);
+    color: #1a0a2e;
+    font-size: 1.1rem;
+    font-weight: bold;
+    padding: 0.5rem 1.2rem;
+    border-radius: 2rem;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #d4af37, #f5e17a);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .question-text {
+    font-size: 2.4rem;
+    line-height: 1.5;
+    text-align: center;
+    padding: 1.5rem 2rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(212,175,55,0.3);
+    border-radius: 1rem;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem 1.8rem;
+    background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(212,175,55,0.3);
+    border-radius: 0.8rem;
+    color: #fff;
+    font-family: inherit;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: left;
+  }
+
+  .choice-btn:hover {
+    background: rgba(212,175,55,0.2);
+    border-color: #d4af37;
+    transform: translateY(-2px);
+  }
+
+  .choice-label {
+    background: linear-gradient(135deg, #d4af37, #f5e17a);
+    color: #1a0a2e;
+    font-weight: bold;
+    font-size: 1.3rem;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* 正解表示 */
+  .choice-btn.correct {
+    background: rgba(80,200,100,0.3);
+    border-color: #50c864;
+    animation: pulse 0.5s ease;
+  }
+
+  .choice-btn.wrong {
+    opacity: 0.35;
+  }
+
+  /* 結果画面 */
+  #result-screen {
+    display: none;
+    text-align: center;
+    animation: fadeIn 0.6s ease;
+  }
+
+  .result-icon { font-size: 5rem; margin-bottom: 1rem; }
+
+  .result-answer {
+    font-size: 3rem;
+    color: #d4af37;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 30px rgba(212,175,55,0.8);
+  }
+
+  .result-comment {
+    font-size: 1.3rem;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 2.5rem;
+    line-height: 1.7;
+  }
+
+  /* エンディング画面 */
+  #ending-screen {
+    display: none;
+    text-align: center;
+    animation: fadeIn 1s ease;
+  }
+
+  .ending-title {
+    font-size: 3.5rem;
+    color: #d4af37;
+    text-shadow: 0 0 40px rgba(212,175,55,0.8);
+    margin-bottom: 1rem;
+  }
+
+  .ending-msg {
+    font-size: 1.6rem;
+    color: rgba(255,255,255,0.85);
+    line-height: 2;
+    margin-bottom: 2rem;
+  }
+
+  /* ボタン共通 */
+  .btn {
+    background: linear-gradient(135deg, #d4af37, #f5e17a);
+    color: #1a0a2e;
+    font-family: inherit;
+    font-size: 1.3rem;
+    font-weight: bold;
+    padding: 1rem 3rem;
+    border: none;
+    border-radius: 3rem;
+    cursor: pointer;
+    letter-spacing: 0.15em;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 20px rgba(212,175,55,0.4);
+  }
+
+  .btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(212,175,55,0.6);
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 2px solid rgba(212,175,55,0.6);
+    color: #d4af37;
+    box-shadow: none;
+    margin-left: 1rem;
+  }
+
+  .btn-outline:hover {
+    background: rgba(212,175,55,0.1);
+    box-shadow: none;
+  }
+
+  /* 操作ヒント */
+  .hint {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 2rem;
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.05em;
+  }
+
+  /* 紙吹雪 */
+  .confetti {
+    position: fixed;
+    top: -10px;
+    border-radius: 50%;
+    animation: fall linear forwards;
+    pointer-events: none;
+  }
+
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- タイトル画面 -->
+<div id="title-screen">
+  <div class="title-deco">✦ ✦ ✦</div>
+  <div class="title-main">QUIZ TIME</div>
+  <div class="title-sub">ふたりにまつわるクイズ</div>
+  <div class="couple-names">
+    <span>○○</span> &amp; <span>○○</span>
+  </div>
+  <button class="btn" onclick="startQuiz()">スタート！</button>
+</div>
+
+<!-- クイズ画面 -->
+<div id="quiz-screen">
+  <div class="question-header">
+    <div class="question-num" id="q-num">Q1 / 10</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:10%"></div>
+    </div>
+  </div>
+  <div class="question-text" id="q-text"></div>
+  <div class="choices" id="choices"></div>
+  <div style="text-align:center; margin-top:0.5rem;">
+    <button class="btn" id="reveal-btn" onclick="revealAnswer()" style="display:none">正解を発表！</button>
+    <button class="btn" id="next-btn" onclick="nextQuestion()" style="display:none">次の問題へ　→</button>
+  </div>
+</div>
+
+<!-- 正解画面（オーバーレイ） -->
+<div id="result-screen">
+  <div class="result-icon">🎉</div>
+  <div style="font-size:1.2rem;color:rgba(255,255,255,0.6);margin-bottom:0.5rem;">正解は…</div>
+  <div class="result-answer" id="result-answer"></div>
+  <div class="result-comment" id="result-comment"></div>
+  <button class="btn" id="result-next-btn" onclick="nextQuestion()">次の問題へ　→</button>
+</div>
+
+<!-- エンディング画面 -->
+<div id="ending-screen">
+  <div class="ending-title">おめでとうございます 🥂</div>
+  <div class="ending-msg">
+    ふたりの新しい章が始まります。<br>
+    どうぞ末長くお幸せに！
+  </div>
+  <button class="btn" onclick="location.reload()">最初からやり直す</button>
+</div>
+
+<div class="hint" id="hint-text">クリックで進む</div>
+
+<script>
+const quizData = [
+  {
+    question: "ふたりの出会いのきっかけは？",
+    choices: ["職場の同僚として", "共通の友人の紹介", "マッチングアプリ", "大学のサークル"],
+    answer: 1,
+    comment: "共通の友人が引き合わせてくれたご縁でした！"
+  },
+  {
+    question: "初めてのデートはどこへ行った？",
+    choices: ["映画館", "水族館", "遊園地", "おしゃれなレストラン"],
+    answer: 3,
+    comment: "緊張しながらも会話が弾んだ夜だったそうです✨"
+  },
+  {
+    question: "付き合い始めたのはどの季節？",
+    choices: ["春（3〜5月）", "夏（6〜8月）", "秋（9〜11月）", "冬（12〜2月）"],
+    answer: 2,
+    comment: "紅葉の美しい季節に想いを伝えました🍂"
+  },
+  {
+    question: "新婦が新郎に最初に抱いた印象は？",
+    choices: ["頼りになりそう", "面白そうな人", "ちょっと怖そう…", "優しそう"],
+    answer: 1,
+    comment: "「なんかいじりやすそうだな〜」と思っていたそうです笑"
+  },
+  {
+    question: "プロポーズはどこでした？",
+    choices: ["旅行先のホテル", "思い出のレストラン", "自宅のリビング", "夜景スポット"],
+    answer: 3,
+    comment: "サプライズの夜景バックにプロポーズ。新婦は泣いていました💍"
+  },
+  {
+    question: "ふたりが一番ハマった旅行先は？",
+    choices: ["沖縄", "北海道", "京都・大阪", "海外（ヨーロッパ）"],
+    answer: 0,
+    comment: "沖縄の海が最高すぎて毎年行こうと誓ったそうです🌊"
+  },
+  {
+    question: "新郎が密かにコレクションしているものは？",
+    choices: ["スニーカー", "レコード", "コーヒー豆", "アウトドア用品"],
+    answer: 0,
+    comment: "クローゼットの半分以上がスニーカーで占領されているとか…👟"
+  },
+  {
+    question: "ふたりの定番の休日の過ごし方は？",
+    choices: ["カフェ巡り", "ドライブ", "家でまったり映画", "アウトドア・キャンプ"],
+    answer: 2,
+    comment: "結局ソファでふたりで映画を観るのが最高という結論に🛋️"
+  },
+  {
+    question: "新婦が新郎の好きなところは？（本人談）",
+    choices: ["どんな時も落ち着いている", "料理が上手", "笑いのツボが同じ", "誰にでも優しい"],
+    answer: 2,
+    comment: "くだらないことで一緒に笑えるのが一番大事、だそうです😄"
+  },
+  {
+    question: "ふたりが将来一緒にやってみたいことは？",
+    choices: ["海外移住", "マイホームを建てる", "夫婦でお店を開く", "世界一周旅行"],
+    answer: 3,
+    comment: "老後ふたりで世界を旅するのが夢だそうです。応援しましょう！✈️"
+  }
+];
+
+let current = 0;
+let answered = false;
+
+function startQuiz() {
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'flex';
+  loadQuestion(0);
+}
+
+function loadQuestion(idx) {
+  answered = false;
+  const q = quizData[idx];
+  document.getElementById('q-num').textContent = `Q${idx+1} / ${quizData.length}`;
+  document.getElementById('progress-fill').style.width = `${((idx+1)/quizData.length)*100}%`;
+  document.getElementById('q-text').textContent = q.question;
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  const labels = ['A', 'B', 'C', 'D'];
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.id = `choice-${i}`;
+    btn.innerHTML = `<span class="choice-label">${labels[i]}</span>${c}`;
+    btn.onclick = () => selectChoice(i);
+    choicesEl.appendChild(btn);
+  });
+
+  document.getElementById('reveal-btn').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'flex';
+  document.getElementById('hint-text').textContent = '選択肢をクリック → 正解を発表！';
+}
+
+function selectChoice(i) {
+  if (answered) return;
+  answered = true;
+
+  // 選択肢をハイライト（選んだだけ、正解はまだ非表示）
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(b => b.style.pointerEvents = 'none');
+  btns[i].style.border = '2px solid #d4af37';
+  btns[i].style.background = 'rgba(212,175,55,0.2)';
+
+  document.getElementById('reveal-btn').style.display = 'inline-block';
+  document.getElementById('hint-text').textContent = '新郎新婦が正解を発表！';
+}
+
+function revealAnswer() {
+  const q = quizData[current];
+  const btns = document.querySelectorAll('.choice-btn');
+
+  btns.forEach((b, i) => {
+    if (i === q.answer) {
+      b.classList.add('correct');
+    } else {
+      b.classList.add('wrong');
+    }
+  });
+
+  document.getElementById('reveal-btn').style.display = 'none';
+
+  // 正解オーバーレイ
+  const labels = ['A', 'B', 'C', 'D'];
+  document.getElementById('result-answer').textContent =
+    `${labels[q.answer]}. ${q.choices[q.answer]}`;
+  document.getElementById('result-comment').textContent = q.comment;
+
+  const isLast = current === quizData.length - 1;
+  const nextBtn = document.getElementById('result-next-btn');
+  nextBtn.textContent = isLast ? '結果へ' : '次の問題へ　→';
+
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+
+  launchConfetti();
+  document.getElementById('hint-text').textContent = '';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= quizData.length) {
+    showEnding();
+  } else {
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'flex';
+    loadQuestion(current);
+  }
+}
+
+function showEnding() {
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('ending-screen').style.display = 'block';
+  document.getElementById('hint-text').textContent = '';
+  launchConfetti(80);
+}
+
+function launchConfetti(count = 40) {
+  const colors = ['#d4af37', '#f5e17a', '#fff', '#ff9999', '#99ccff', '#ffccee'];
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      const size = Math.random() * 10 + 6;
+      el.style.cssText = `
+        left: ${Math.random()*100}vw;
+        width: ${size}px;
+        height: ${size}px;
+        background: ${colors[Math.floor(Math.random()*colors.length)]};
+        animation-duration: ${Math.random()*2+2}s;
+        animation-delay: ${Math.random()*0.5}s;
+        opacity: ${Math.random()*0.7+0.3};
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }, i * 30);
+  }
+}
+</script>
+</body>
+</html>
